@@ -1,11 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { connectTaggleSocket } from "./lib/taggleSocket";
 
-const API_URL =
-  (import.meta.env.VITE_ACTIVITY_API_URL as string | undefined) ??
-  "http://localhost:4000";
+const CONFIGURED_API_URL = import.meta.env.VITE_ACTIVITY_API_URL as
+  | string
+  | undefined;
+const API_URL = CONFIGURED_API_URL ?? "http://localhost:4000";
 const DISCORD_USER_ID =
   (import.meta.env.VITE_DISCORD_USER_ID as string | undefined) ??
   "490201225921298463";
+const LANYARD_URL = `https://api.lanyard.rest/v1/users/${encodeURIComponent(DISCORD_USER_ID)}`;
+
+function shouldUseLocalApi(): boolean {
+  if (CONFIGURED_API_URL) return true;
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname;
+  return host === "localhost" || host === "127.0.0.1";
+}
 
 type DiscordUser = {
   id: string;
@@ -57,6 +67,7 @@ type View = {
   time: string;
   url: string | null;
   imageUrl: string;
+  fallbackAvatarUrl: string;
   status: string;
 };
 
@@ -159,6 +170,7 @@ function buildView(presence: Presence, now: number): View | null {
       time: elapsed(presence.spotify.timestamps?.start, now),
       url: trackId ? `https://open.spotify.com/track/${trackId}` : null,
       imageUrl: presence.spotify.album_art_url || avatar,
+      fallbackAvatarUrl: avatar,
       status,
     };
   }
@@ -177,6 +189,7 @@ function buildView(presence: Presence, now: number): View | null {
       time: elapsed(activity.timestamps?.start, now),
       url: activity.url ?? null,
       imageUrl: activityImageUrl(activity) ?? avatar,
+      fallbackAvatarUrl: avatar,
       status,
     };
   }
@@ -190,52 +203,119 @@ function buildView(presence: Presence, now: number): View | null {
     time: "",
     url: null,
     imageUrl: avatar,
+    fallbackAvatarUrl: avatar,
     status,
+  };
+}
+
+function mergePresence(primary: Presence, fallback: Presence): Presence {
+  const pUser = primary.discord_user;
+  const fUser = fallback.discord_user;
+
+  return {
+    ...fallback,
+    ...primary,
+    discord_user: {
+      id: pUser?.id ?? fUser?.id ?? DISCORD_USER_ID,
+      username: pUser?.username ?? fUser?.username ?? null,
+      global_name: pUser?.global_name ?? fUser?.global_name ?? null,
+      avatar: pUser?.avatar ?? fUser?.avatar ?? null,
+    },
   };
 }
 
 export default function DiscordActivity() {
   const [presence, setPresence] = useState<Presence | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const lanyardProfileRef = useRef<Presence | null>(null);
 
   useEffect(() => {
-    const clock = window.setInterval(() => setNow(Date.now()), 30_000);
+    const clock = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(clock);
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
+    const useLocal = shouldUseLocalApi();
 
-    async function load() {
+    async function fetchJson(url: string): Promise<Presence | null> {
       try {
-        const response = await fetch(
-          `${API_URL}/v1/discord/users/${encodeURIComponent(DISCORD_USER_ID)}`,
-          {
-            signal: controller.signal,
-            headers: { accept: "application/json" },
-          },
-        );
-
-        if (!response.ok) return;
-
+        const response = await fetch(url, {
+          signal: controller.signal,
+          cache: "no-store",
+          headers: { accept: "application/json" },
+        });
+        if (!response.ok) return null;
         const payload = (await response.json()) as { data?: Presence };
-        if (payload.data) setPresence(payload.data);
+        return payload.data ?? null;
       } catch {
-        // Keep the last known presence if the API is unreachable.
+        return null;
       }
     }
 
-    load();
-    const poll = window.setInterval(load, 60_000);
+    async function applyPresence(next: Presence) {
+      if (!next.discord_user?.avatar || !next.discord_user?.username) {
+        if (!lanyardProfileRef.current) {
+          lanyardProfileRef.current = await fetchJson(LANYARD_URL);
+        }
+        if (lanyardProfileRef.current) {
+          setPresence(mergePresence(next, lanyardProfileRef.current));
+          setNow(Date.now());
+          return;
+        }
+      }
+      setPresence(next);
+      setNow(Date.now());
+    }
+
+    async function loadInitial() {
+      const localData = useLocal
+        ? await fetchJson(
+            `${API_URL}/v1/discord/users/${encodeURIComponent(DISCORD_USER_ID)}`,
+          )
+        : null;
+
+      const needsLanyard =
+        !localData ||
+        !localData.discord_user?.avatar ||
+        !localData.discord_user?.username;
+
+      if (!needsLanyard && localData) {
+        setPresence(localData);
+        return;
+      }
+
+      const lanyardData = await fetchJson(LANYARD_URL);
+      if (lanyardData) lanyardProfileRef.current = lanyardData;
+
+      if (localData && lanyardData) {
+        setPresence(mergePresence(localData, lanyardData));
+      } else if (localData ?? lanyardData) {
+        setPresence(localData ?? lanyardData);
+      }
+    }
+
+    void loadInitial();
+
+    const disconnect = connectTaggleSocket<Presence>({
+      apiUrl: useLocal ? API_URL : "https://api.lanyard.rest",
+      subscribeToId: DISCORD_USER_ID,
+      eventType: "PRESENCE_UPDATE",
+      onData: (next) => {
+        void applyPresence(next);
+      },
+    });
 
     return () => {
       controller.abort();
-      window.clearInterval(poll);
+      disconnect();
     };
   }, []);
 
   const view = presence ? buildView(presence, now) : null;
   if (!view) return null;
+
+  const defaultEmbedAvatar = `https://cdn.discordapp.com/embed/avatars/${defaultAvatarIndex(DISCORD_USER_ID)}.png`;
 
   const content = (
     <>
@@ -246,6 +326,14 @@ export default function DiscordActivity() {
           alt=""
           width={64}
           height={64}
+          onError={(e) => {
+            const img = e.currentTarget;
+            if (img.src !== view.fallbackAvatarUrl) {
+              img.src = view.fallbackAvatarUrl;
+            } else if (img.src !== defaultEmbedAvatar) {
+              img.src = defaultEmbedAvatar;
+            }
+          }}
         />
         <span
           className={`activity-status activity-status-${view.status}`}

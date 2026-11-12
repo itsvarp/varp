@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { connectTaggleSocket } from "./lib/taggleSocket";
 
 const API_URL =
   (import.meta.env.VITE_ACTIVITY_API_URL as string | undefined) ??
@@ -125,7 +126,7 @@ export default function Activity() {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const clock = window.setInterval(() => setNow(Date.now()), 30_000);
+    const clock = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(clock);
   }, []);
 
@@ -138,6 +139,7 @@ export default function Activity() {
           `${API_URL}/v1/users/${encodeURIComponent(USERNAME)}`,
           {
             signal: controller.signal,
+            cache: "no-store",
             headers: { accept: "application/json" },
           },
         );
@@ -146,18 +148,32 @@ export default function Activity() {
 
         const payload = (await response.json()) as { data?: Snapshot };
         const [latest] = normalize(payload.data);
-        if (latest) setItem(latest);
+        if (latest) {
+          setItem(latest);
+          setNow(Date.now());
+        }
       } catch {
         // Keep the last known activity if the API is unreachable.
       }
     }
 
     load();
-    const poll = window.setInterval(load, 60_000);
+    const disconnect = connectTaggleSocket<Snapshot>({
+      apiUrl: API_URL,
+      subscribeToId: USERNAME,
+      eventType: "ACTIVITY_UPDATE",
+      onData: (snapshot) => {
+        const [latest] = normalize(snapshot);
+        if (latest) {
+          setItem(latest);
+          setNow(Date.now());
+        }
+      },
+    });
 
     return () => {
       controller.abort();
-      window.clearInterval(poll);
+      disconnect();
     };
   }, []);
 
