@@ -1,49 +1,7 @@
 import { useEffect, useState } from "react";
-import { connectTaggleSocket } from "./lib/taggleSocket";
+import { useTaggleProfile, type GitHubSnapshot } from "./lib/taggle";
 
-const API_URL =
-  (import.meta.env.VITE_ACTIVITY_API_URL as string | undefined) ??
-  "http://localhost:4000";
-const USERNAME =
-  (import.meta.env.VITE_ACTIVITY_USERNAME as string | undefined) ?? "itsvarp";
-
-type Commit = {
-  sha: string;
-  message: string | null;
-  repo: string | null;
-  private: boolean;
-  url: string | null;
-  timestamp: string;
-};
-
-type PullRequest = {
-  id: number;
-  title: string | null;
-  repo: string | null;
-  state: string;
-  private: boolean;
-  url: string | null;
-  updated_at: string;
-};
-
-type Issue = {
-  number: number;
-  title: string | null;
-  repo: string | null;
-  state: string;
-  private: boolean;
-  url: string | null;
-  updated_at: string;
-};
-
-type Snapshot = {
-  user?: { avatar_url?: string | null };
-  commits?: Commit[];
-  pull_requests?: PullRequest[];
-  issues?: Issue[];
-};
-
-type Activity = {
+type ActivityItem = {
   id: string;
   verb: string;
   repo: string;
@@ -75,12 +33,12 @@ function relativeTime(iso: string, now: number): string {
   return `${Math.floor(months / 12)}y ago`;
 }
 
-function normalize(snapshot: Snapshot | undefined): Activity[] {
+function normalize(snapshot: GitHubSnapshot | null): ActivityItem[] {
   if (!snapshot) return [];
 
   const avatarUrl = snapshot.user?.avatar_url ?? null;
 
-  const commits: Activity[] = (snapshot.commits ?? []).map((commit) => ({
+  const commits: ActivityItem[] = (snapshot.commits ?? []).map((commit) => ({
     id: `commit-${commit.sha}`,
     verb: "pushed to",
     repo: commit.repo ?? "private repository",
@@ -92,19 +50,21 @@ function normalize(snapshot: Snapshot | undefined): Activity[] {
     avatarUrl,
   }));
 
-  const pullRequests: Activity[] = (snapshot.pull_requests ?? []).map((pr) => ({
-    id: `pull-request-${pr.id}`,
-    verb: "pull request in",
-    repo: pr.repo ?? "private repository",
-    title: pr.private
-      ? "Private repository activity"
-      : (pr.title ?? "Pull request"),
-    url: pr.private ? null : pr.url,
-    timestamp: pr.updated_at,
-    avatarUrl,
-  }));
+  const pullRequests: ActivityItem[] = (snapshot.pull_requests ?? []).map(
+    (pr) => ({
+      id: `pull-request-${pr.id}`,
+      verb: "pull request in",
+      repo: pr.repo ?? "private repository",
+      title: pr.private
+        ? "Private repository activity"
+        : (pr.title ?? "Pull request"),
+      url: pr.private ? null : pr.url,
+      timestamp: pr.updated_at,
+      avatarUrl,
+    }),
+  );
 
-  const issues: Activity[] = (snapshot.issues ?? []).map((issue) => ({
+  const issues: ActivityItem[] = (snapshot.issues ?? []).map((issue) => ({
     id: `issue-${issue.number}-${issue.updated_at}`,
     verb: "issue in",
     repo: issue.repo ?? "private repository",
@@ -122,7 +82,7 @@ function normalize(snapshot: Snapshot | undefined): Activity[] {
 }
 
 export default function Activity() {
-  const [item, setItem] = useState<Activity | null>(null);
+  const { github } = useTaggleProfile();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -130,53 +90,7 @@ export default function Activity() {
     return () => window.clearInterval(clock);
   }, []);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function load() {
-      try {
-        const response = await fetch(
-          `${API_URL}/v1/users/${encodeURIComponent(USERNAME)}`,
-          {
-            signal: controller.signal,
-            cache: "no-store",
-            headers: { accept: "application/json" },
-          },
-        );
-
-        if (!response.ok) return;
-
-        const payload = (await response.json()) as { data?: Snapshot };
-        const [latest] = normalize(payload.data);
-        if (latest) {
-          setItem(latest);
-          setNow(Date.now());
-        }
-      } catch {
-        // Keep the last known activity if the API is unreachable.
-      }
-    }
-
-    load();
-    const disconnect = connectTaggleSocket<Snapshot>({
-      apiUrl: API_URL,
-      subscribeToId: USERNAME,
-      eventType: "ACTIVITY_UPDATE",
-      onData: (snapshot) => {
-        const [latest] = normalize(snapshot);
-        if (latest) {
-          setItem(latest);
-          setNow(Date.now());
-        }
-      },
-    });
-
-    return () => {
-      controller.abort();
-      disconnect();
-    };
-  }, []);
-
+  const [item] = normalize(github);
   if (!item) return null;
 
   const content = (

@@ -1,55 +1,12 @@
 import { useEffect, useState } from "react";
-import { connectTaggleSocket } from "./lib/taggleSocket";
-
-const API_URL =
-  (import.meta.env.VITE_ACTIVITY_API_URL as string | undefined) ??
-  "http://localhost:4000";
-const DISCORD_USER_ID =
-  (import.meta.env.VITE_DISCORD_USER_ID as string | undefined) ??
-  "490201225921298463";
-
-type DiscordUser = {
-  id: string;
-  username?: string | null;
-  global_name?: string | null;
-  avatar?: string | null;
-};
-
-type DiscordActivity = {
-  name?: string;
-  type?: number;
-  application_id?: string | null;
-  details?: string | null;
-  state?: string | null;
-  url?: string | null;
-  sync_id?: string | null;
-  timestamps?: { start?: number | null; end?: number | null } | null;
-  assets?: {
-    large_image?: string | null;
-    large_text?: string | null;
-    small_image?: string | null;
-  } | null;
-};
-
-type Spotify = {
-  track_id?: string | null;
-  song?: string | null;
-  artist?: string | null;
-  album?: string | null;
-  album_art_url?: string | null;
-  timestamps?: { start?: number | null; end?: number | null } | null;
-};
-
-type Presence = {
-  discord_user?: DiscordUser;
-  discord_status?: string;
-  activities?: DiscordActivity[];
-  listening_to_spotify?: boolean;
-  spotify?: Spotify | null;
-  active_on_discord_desktop?: boolean;
-  active_on_discord_mobile?: boolean;
-  active_on_discord_web?: boolean;
-};
+import {
+  TAGGLE_API_URL,
+  TAGGLE_DISCORD_USER_ID,
+  useTaggleProfile,
+  type DiscordActivity as TaggleDiscordActivity,
+  type DiscordPresence,
+  type DiscordUser,
+} from "./lib/taggle";
 
 type View = {
   verb: string;
@@ -105,7 +62,7 @@ function avatarUrl(user: DiscordUser | undefined): string | null {
   return `https://cdn.discordapp.com/embed/avatars/${defaultAvatarIndex(user.id)}.png`;
 }
 
-function activityImageUrl(activity: DiscordActivity): string | null {
+function activityImageUrl(activity: TaggleDiscordActivity): string | null {
   const image = activity.assets?.large_image;
   if (!image) return null;
 
@@ -128,7 +85,7 @@ function activityImageUrl(activity: DiscordActivity): string | null {
   return null;
 }
 
-function activePlatforms(presence: Presence): string {
+function activePlatforms(presence: DiscordPresence): string {
   const platforms = [
     presence.active_on_discord_desktop ? "desktop" : null,
     presence.active_on_discord_mobile ? "mobile" : null,
@@ -138,7 +95,7 @@ function activePlatforms(presence: Presence): string {
   return platforms.length > 0 ? `active on ${platforms.join(", ")}` : "";
 }
 
-function buildView(presence: Presence, now: number): View | null {
+function buildView(presence: DiscordPresence, now: number): View | null {
   const user = presence.discord_user;
   const status = presence.discord_status ?? "offline";
   if (!user?.id || status === "offline") return null;
@@ -166,12 +123,35 @@ function buildView(presence: Presence, now: number): View | null {
     };
   }
 
+  if (presence.coding?.editor) {
+    const editorName = presence.coding.editor;
+    const codingActivity = (presence.activities ?? []).find(
+      (item) => item.name === editorName,
+    );
+    const details = [presence.coding.details, presence.coding.state]
+      .filter(Boolean)
+      .join(" · ");
+
+    return {
+      verb: "coding in",
+      primary: editorName,
+      secondary: details,
+      time: elapsed(presence.coding.timestamps?.start, now),
+      url: codingActivity?.url ?? null,
+      imageUrl: (codingActivity && activityImageUrl(codingActivity)) ?? avatar,
+      fallbackAvatarUrl: avatar,
+      status,
+    };
+  }
+
   const activity = (presence.activities ?? []).find(
     (item) => item.type !== 4 && Boolean(item.name),
   );
 
   if (activity) {
-    const details = [activity.details, activity.state].filter(Boolean).join(" · ");
+    const details = [activity.details, activity.state]
+      .filter(Boolean)
+      .join(" · ");
 
     return {
       verb: VERBS[activity.type ?? 0] ?? "playing",
@@ -200,7 +180,7 @@ function buildView(presence: Presence, now: number): View | null {
 }
 
 export default function DiscordActivity() {
-  const [presence, setPresence] = useState<Presence | null>(null);
+  const { discord: presence } = useTaggleProfile();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -208,52 +188,11 @@ export default function DiscordActivity() {
     return () => window.clearInterval(clock);
   }, []);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function load() {
-      try {
-        const response = await fetch(
-          `${API_URL}/v1/discord/users/${encodeURIComponent(DISCORD_USER_ID)}`,
-          {
-            signal: controller.signal,
-            cache: "no-store",
-            headers: { accept: "application/json" },
-          },
-        );
-        if (!response.ok) return;
-        const payload = (await response.json()) as { data?: Presence };
-        if (payload.data) {
-          setPresence(payload.data);
-          setNow(Date.now());
-        }
-      } catch {
-        // Keep the last known presence if the API is unreachable.
-      }
-    }
-
-    void load();
-
-    const disconnect = connectTaggleSocket<Presence>({
-      apiUrl: API_URL,
-      subscribeToId: DISCORD_USER_ID,
-      eventType: "PRESENCE_UPDATE",
-      onData: (next) => {
-        setPresence(next);
-        setNow(Date.now());
-      },
-    });
-
-    return () => {
-      controller.abort();
-      disconnect();
-    };
-  }, []);
-
   const view = presence ? buildView(presence, now) : null;
   if (!view) return null;
 
-  const defaultEmbedAvatar = `https://cdn.discordapp.com/embed/avatars/${defaultAvatarIndex(DISCORD_USER_ID)}.png`;
+  const quicklinkAvatar = `${TAGGLE_API_URL}/${encodeURIComponent(TAGGLE_DISCORD_USER_ID)}.png`;
+  const defaultEmbedAvatar = `https://cdn.discordapp.com/embed/avatars/${defaultAvatarIndex(TAGGLE_DISCORD_USER_ID)}.png`;
 
   const content = (
     <>
@@ -268,6 +207,8 @@ export default function DiscordActivity() {
             const img = e.currentTarget;
             if (img.src !== view.fallbackAvatarUrl) {
               img.src = view.fallbackAvatarUrl;
+            } else if (img.src !== quicklinkAvatar) {
+              img.src = quicklinkAvatar;
             } else if (img.src !== defaultEmbedAvatar) {
               img.src = defaultEmbedAvatar;
             }
