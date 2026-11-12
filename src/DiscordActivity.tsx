@@ -1,21 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { connectTaggleSocket } from "./lib/taggleSocket";
 
-const CONFIGURED_API_URL = import.meta.env.VITE_ACTIVITY_API_URL as
-  | string
-  | undefined;
-const API_URL = CONFIGURED_API_URL ?? "http://localhost:4000";
+const API_URL =
+  (import.meta.env.VITE_ACTIVITY_API_URL as string | undefined) ??
+  "http://localhost:4000";
 const DISCORD_USER_ID =
   (import.meta.env.VITE_DISCORD_USER_ID as string | undefined) ??
   "490201225921298463";
-const LANYARD_URL = `https://api.lanyard.rest/v1/users/${encodeURIComponent(DISCORD_USER_ID)}`;
-
-function shouldUseLocalApi(): boolean {
-  if (CONFIGURED_API_URL) return true;
-  if (typeof window === "undefined") return false;
-  const host = window.location.hostname;
-  return host === "localhost" || host === "127.0.0.1";
-}
 
 type DiscordUser = {
   id: string;
@@ -208,26 +199,9 @@ function buildView(presence: Presence, now: number): View | null {
   };
 }
 
-function mergePresence(primary: Presence, fallback: Presence): Presence {
-  const pUser = primary.discord_user;
-  const fUser = fallback.discord_user;
-
-  return {
-    ...fallback,
-    ...primary,
-    discord_user: {
-      id: pUser?.id ?? fUser?.id ?? DISCORD_USER_ID,
-      username: pUser?.username ?? fUser?.username ?? null,
-      global_name: pUser?.global_name ?? fUser?.global_name ?? null,
-      avatar: pUser?.avatar ?? fUser?.avatar ?? null,
-    },
-  };
-}
-
 export default function DiscordActivity() {
   const [presence, setPresence] = useState<Presence | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const lanyardProfileRef = useRef<Presence | null>(null);
 
   useEffect(() => {
     const clock = window.setInterval(() => setNow(Date.now()), 15_000);
@@ -236,73 +210,37 @@ export default function DiscordActivity() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const useLocal = shouldUseLocalApi();
 
-    async function fetchJson(url: string): Promise<Presence | null> {
+    async function load() {
       try {
-        const response = await fetch(url, {
-          signal: controller.signal,
-          cache: "no-store",
-          headers: { accept: "application/json" },
-        });
-        if (!response.ok) return null;
+        const response = await fetch(
+          `${API_URL}/v1/discord/users/${encodeURIComponent(DISCORD_USER_ID)}`,
+          {
+            signal: controller.signal,
+            cache: "no-store",
+            headers: { accept: "application/json" },
+          },
+        );
+        if (!response.ok) return;
         const payload = (await response.json()) as { data?: Presence };
-        return payload.data ?? null;
-      } catch {
-        return null;
-      }
-    }
-
-    async function applyPresence(next: Presence) {
-      if (!next.discord_user?.avatar || !next.discord_user?.username) {
-        if (!lanyardProfileRef.current) {
-          lanyardProfileRef.current = await fetchJson(LANYARD_URL);
-        }
-        if (lanyardProfileRef.current) {
-          setPresence(mergePresence(next, lanyardProfileRef.current));
+        if (payload.data) {
+          setPresence(payload.data);
           setNow(Date.now());
-          return;
         }
-      }
-      setPresence(next);
-      setNow(Date.now());
-    }
-
-    async function loadInitial() {
-      const localData = useLocal
-        ? await fetchJson(
-            `${API_URL}/v1/discord/users/${encodeURIComponent(DISCORD_USER_ID)}`,
-          )
-        : null;
-
-      const needsLanyard =
-        !localData ||
-        !localData.discord_user?.avatar ||
-        !localData.discord_user?.username;
-
-      if (!needsLanyard && localData) {
-        setPresence(localData);
-        return;
-      }
-
-      const lanyardData = await fetchJson(LANYARD_URL);
-      if (lanyardData) lanyardProfileRef.current = lanyardData;
-
-      if (localData && lanyardData) {
-        setPresence(mergePresence(localData, lanyardData));
-      } else if (localData ?? lanyardData) {
-        setPresence(localData ?? lanyardData);
+      } catch {
+        // Keep the last known presence if the API is unreachable.
       }
     }
 
-    void loadInitial();
+    void load();
 
     const disconnect = connectTaggleSocket<Presence>({
-      apiUrl: useLocal ? API_URL : "https://api.lanyard.rest",
+      apiUrl: API_URL,
       subscribeToId: DISCORD_USER_ID,
       eventType: "PRESENCE_UPDATE",
       onData: (next) => {
-        void applyPresence(next);
+        setPresence(next);
+        setNow(Date.now());
       },
     });
 
