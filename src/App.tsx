@@ -97,13 +97,13 @@ function App() {
                 </a>
 
                 <a
-                  href="https://x.com/whoisvarp"
+                  href="https://x.com/whyvarp"
                   target="_blank"
                   rel="noreferrer"
-                  aria-label="X: whoisvarp"
+                  aria-label="X: whyvarp"
                 >
                   <XIcon className="icon" />
-                  <span>whoisvarp</span>
+                  <span>whyvarp</span>
                 </a>
               </nav>
             </div>
