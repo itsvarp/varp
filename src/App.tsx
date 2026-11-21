@@ -4,6 +4,7 @@ import Activity from "./Activity";
 import AsciiBackground from "./AsciiBackground";
 import DiscordActivity from "./DiscordActivity";
 import { ArrowIcon, GitHubIcon, XIcon } from "./icons";
+import { findPost } from "./data/blog";
 import { playDeepClick } from "./lib/sound";
 import AndPage from "./pages/AndPage";
 import BlogPage from "./pages/BlogPage";
@@ -12,13 +13,21 @@ import CraftPage from "./pages/CraftPage";
 type ExperienceItem = {
   role: string;
   company: string;
-  logo: "omniveen" | "bklaw" | "df";
+  logo: "weond" | "omniveen" | "bklaw" | "df";
   mark: string;
   description: string;
   url?: string;
 };
 
 const experience: ExperienceItem[] = [
+  {
+    role: "Co-Founder",
+    company: "Weond, Inc.",
+    logo: "weond",
+    mark: "W",
+    description: "Co-Founder and full-stack engineer",
+    url: "https://weond.com",
+  },
   {
     role: "Founder Developer",
     company: "OMNIVEEN",
@@ -59,6 +68,28 @@ function normalizePath(pathname: string): string {
   return pathname || "/";
 }
 
+function resolveRoute(pathname: string): string {
+  const normalized = normalizePath(pathname);
+
+  if (
+    normalized === "/" ||
+    normalized === "/craft" ||
+    normalized === "/blog" ||
+    normalized === "/and"
+  ) {
+    return normalized;
+  }
+
+  if (normalized.startsWith("/blog/")) {
+    const slug = normalized.slice("/blog/".length);
+    if (slug && findPost(slug)) {
+      return normalized;
+    }
+  }
+
+  return "/";
+}
+
 function Role({ item }: { item: ExperienceItem }) {
   const company = (
     <>
@@ -95,12 +126,23 @@ function Role({ item }: { item: ExperienceItem }) {
 
 function App() {
   const [path, setPath] = useState(() =>
-    normalizePath(window.location.pathname),
+    resolveRoute(window.location.pathname),
   );
 
   useEffect(() => {
+    if (normalizePath(window.location.pathname) !== path) {
+      window.history.replaceState({}, "", path);
+    }
+  }, [path]);
+
+  useEffect(() => {
     const onPopState = () => {
-      setPath(normalizePath(window.location.pathname));
+      const current = normalizePath(window.location.pathname);
+      const resolved = resolveRoute(current);
+      if (current !== resolved) {
+        window.history.replaceState({}, "", resolved);
+      }
+      setPath(resolved);
     };
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
@@ -118,7 +160,7 @@ function App() {
   }, []);
 
   function navigate(to: string) {
-    const target = normalizePath(to);
+    const target = resolveRoute(to);
     if (target === path) return;
     window.history.pushState({}, "", target);
     setPath(target);
@@ -147,7 +189,16 @@ function App() {
         <p className="manifesto">
           i've always been drawn to the things hidden beneath the surface. the
           systems nobody sees, the protocols nobody questions, the quiet
-          complexity behind a blinking cursor. to me, hacking was never about
+          complexity behind a blinking cursor. at{" "}
+          <a
+            className="manifesto-company"
+            href="https://weond.com"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Weond
+          </a>{" "}
+          i turn that curiosity into products. to me, hacking was never about
           breaking things.
         </p>
 

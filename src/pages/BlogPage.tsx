@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { findPost, posts } from "../data/blog";
 import { ArrowIcon } from "../icons";
 import { renderMarkdown } from "../lib/markdown";
@@ -8,25 +9,17 @@ type BlogPageProps = {
 };
 
 export default function BlogPage({ slug, onNavigate }: BlogPageProps) {
-  if (slug) {
-    const post = findPost(slug);
+  const post = slug ? findPost(slug) : undefined;
 
+  useEffect(() => {
+    if (slug && !post) {
+      onNavigate("/");
+    }
+  }, [slug, post, onNavigate]);
+
+  if (slug) {
     if (!post) {
-      return (
-        <section className="section" aria-label="Blog">
-          <a
-            className="back-link"
-            href="/blog"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate("/blog");
-            }}
-          >
-            ← /blog
-          </a>
-          <p className="empty-note">post not found.</p>
-        </section>
-      );
+      return null;
     }
 
     return (

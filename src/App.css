@@ -148,6 +148,18 @@
   text-justify: inter-word;
 }
 
+.manifesto-company {
+  color: #f4f4f4;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  text-decoration-color: #888;
+}
+
+.manifesto-company:hover,
+.manifesto-company:focus-visible {
+  text-decoration-color: #fff;
+}
+
 .experience {
   width: 100%;
 }
@@ -222,6 +234,12 @@
 .logo-omniveen {
   background: linear-gradient(150deg, #5b9dff, #1f4ed8);
   color: #fff;
+  border-radius: 50%;
+}
+
+.logo-weond {
+  background: #f4f4f4;
+  color: #171717;
   border-radius: 50%;
 }
 
