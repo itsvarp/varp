@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 
-export const TAGGLE_API_URL =
-  ((import.meta.env.VITE_ACTIVITY_API_URL as string | undefined) ??
-    "http://localhost:4000").replace(/\/+$/, "");
+export const TAGGLE_API_URL = (
+  (import.meta.env.VITE_ACTIVITY_API_URL as string | undefined)?.trim() ||
+  (import.meta.env.DEV ? "http://localhost:4000" : "")
+).replace(/\/+$/, "");
 
 export const TAGGLE_DISCORD_USER_ID =
   (import.meta.env.VITE_DISCORD_USER_ID as string | undefined) ??
@@ -191,6 +192,7 @@ class SharedProfileClient {
 
   private start() {
     this.active = true;
+    if (!TAGGLE_API_URL) return;
     void this.fetchInitial();
     this.connectSocket();
   }
