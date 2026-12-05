@@ -1,65 +1,20 @@
 import { useEffect, useState } from "react";
 import "./App.css";
-import Activity from "./Activity";
 import AsciiBackground from "./AsciiBackground";
-import DiscordActivity from "./DiscordActivity";
-import { ArrowIcon, GitHubIcon, XIcon } from "./icons";
+import Dock from "./Dock";
 import { findPost } from "./data/blog";
 import { playDeepClick } from "./lib/sound";
 import AndPage from "./pages/AndPage";
 import BlogPage from "./pages/BlogPage";
 import CraftPage from "./pages/CraftPage";
+import HomePage from "./pages/HomePage";
 
-type ExperienceItem = {
-  role: string;
-  company: string;
-  logo: "weond" | "omniveen" | "bklaw" | "df";
-  mark: string;
-  description: string;
-  url?: string;
+const year = new Date().getFullYear();
+
+type Crumb = {
+  href: string;
+  label: string;
 };
-
-const experience: ExperienceItem[] = [
-  {
-    role: "Co-Founder",
-    company: "Weond, Inc.",
-    logo: "weond",
-    mark: "W",
-    description: "Co-Founder and full-stack engineer",
-    url: "https://weond.com",
-  },
-  {
-    role: "Founder Developer",
-    company: "OMNIVEEN",
-    logo: "omniveen",
-    mark: "O",
-    description: "Team management and full-stack engineering",
-    url: "https://omniveen.com",
-  },
-  {
-    role: "IT Support",
-    company: "BK Law",
-    logo: "bklaw",
-    mark: "BK",
-    description: "IT operations and digital systems management",
-    url: "https://avbulentkose.com",
-  },
-  {
-    role: "Frontend Developer",
-    company: "DF Advertising agency",
-    logo: "df",
-    mark: "DF",
-    description: "Digital advertising management and corporate website designs",
-    url: "https://derinfikirler.com.tr",
-  },
-];
-
-const navItems = [
-  { path: "/", label: "~/*" },
-  { path: "/craft", label: "/craft" },
-  { path: "/blog", label: "/blog" },
-  { path: "/and", label: "/and" },
-];
 
 function normalizePath(pathname: string): string {
   if (pathname.length > 1 && pathname.endsWith("/")) {
@@ -90,37 +45,83 @@ function resolveRoute(pathname: string): string {
   return "/";
 }
 
-function Role({ item }: { item: ExperienceItem }) {
-  const company = (
-    <>
-      <span className={`logo logo-${item.logo}`} aria-hidden="true">
-        {item.mark}
-      </span>
-      <span className="company-name">{item.company}</span>
-    </>
-  );
+function crumbsFor(path: string): Crumb[] {
+  const items: Crumb[] = [{ href: "/", label: "varp" }];
+
+  if (path === "/craft") {
+    items.push({ href: "/craft", label: "craft" });
+  } else if (path === "/and") {
+    items.push({ href: "/and", label: "and" });
+  } else if (path === "/blog" || path.startsWith("/blog/")) {
+    items.push({ href: "/blog", label: "blog" });
+    if (path.startsWith("/blog/")) {
+      const post = findPost(path.slice("/blog/".length));
+      if (post) items.push({ href: path, label: post.title });
+    }
+  }
+
+  return items;
+}
+
+function Footer() {
+  const [copied, setCopied] = useState(false);
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText("hello@varp.dev");
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+    }
+  }
 
   return (
-    <>
-      <p className="role-head">
-        <span className="role-name">{item.role}</span>
-        <span className="role-at">at</span>
-        {item.url ? (
-          <a
-            className="company"
-            href={item.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {company}
-            <ArrowIcon className="arrow" />
-          </a>
-        ) : (
-          <span className="company company-static">{company}</span>
-        )}
+    <footer className="page site-footer">
+      <p>© {year} Varp</p>
+      <p className="footer-hint">
+        Press <kbd>/</kbd> to open the dock
       </p>
-      <p className="role-desc">{item.description}</p>
-    </>
+      <p className="footer-links">
+        <a href="mailto:hello@varp.dev">Email</a>
+        <button type="button" onClick={() => void copyEmail()}>
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </p>
+    </footer>
+  );
+}
+
+function BackToTop() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 480);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <button
+      type="button"
+      className="to-top"
+      aria-label="Back to top"
+      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path
+          d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
   );
 }
 
@@ -144,9 +145,9 @@ function App() {
       }
       setPath(resolved);
     };
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
-      const target = e.target as Element | null;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      const target = event.target as Element | null;
       if (target?.closest('a, button, [role="button"]')) {
         playDeepClick();
       }
@@ -161,7 +162,10 @@ function App() {
 
   function navigate(to: string) {
     const target = resolveRoute(to);
-    if (target === path) return;
+    if (target === path) {
+      window.scrollTo({ top: 0 });
+      return;
+    }
     window.history.pushState({}, "", target);
     setPath(target);
     window.scrollTo({ top: 0 });
@@ -170,129 +174,56 @@ function App() {
   const blogSlug = path.startsWith("/blog/")
     ? path.slice("/blog/".length)
     : undefined;
+  const crumbs = crumbsFor(path);
 
   function renderContent() {
-    if (path === "/craft") {
-      return <CraftPage />;
-    }
-
+    if (path === "/craft") return <CraftPage />;
     if (path === "/blog" || blogSlug) {
       return <BlogPage slug={blogSlug} onNavigate={navigate} />;
     }
-
-    if (path === "/and") {
-      return <AndPage />;
-    }
-
-    return (
-      <>
-        <p className="manifesto">
-          i've always been drawn to the things hidden beneath the surface. the
-          systems nobody sees, the protocols nobody questions, the quiet
-          complexity behind a blinking cursor. at{" "}
-          <a
-            className="manifesto-company"
-            href="https://weond.com"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Weond
-          </a>{" "}
-          i turn that curiosity into products. to me, hacking was never about
-          breaking things.
-        </p>
-
-        <section className="experience" aria-label="Experience">
-          <ol className="roles">
-            {experience.map((item) => (
-              <li className="role" key={item.company}>
-                <Role item={item} />
-              </li>
-            ))}
-          </ol>
-        </section>
-      </>
-    );
+    if (path === "/and") return <AndPage />;
+    return <HomePage onNavigate={navigate} />;
   }
 
   return (
     <>
       <AsciiBackground />
-      <main className="stage">
-        <div className="page">
-          <section className="intro">
-            <div className="intro-head">
-              <a
-                className="brand"
-                href="/"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate("/");
-                }}
-              >
-                Varp
-              </a>
-
-              <div className="meta">
-                <h1 className="title">Developer | Researcher</h1>
-
-                <nav className="links" aria-label="Sosyal medya">
-                  <a
-                    href="https://github.com/itsvarp"
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="GitHub: itsvarp"
-                  >
-                    <GitHubIcon className="icon" />
-                    <span>itsvarp</span>
-                  </a>
-
-                  <a
-                    href="https://x.com/whyvarp"
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="X: whyvarp"
-                  >
-                    <XIcon className="icon" />
-                    <span>whyvarp</span>
-                  </a>
-                </nav>
-              </div>
-            </div>
-
-            <nav className="route-nav" aria-label="Pages">
-              {navItems.map((item) => {
-                const isActive =
-                  item.path === "/"
-                    ? path === "/"
-                    : path === item.path || path.startsWith(`${item.path}/`);
+      <div className="shell">
+        <header className="page site-header">
+          <nav aria-label="Breadcrumb">
+            <ol className="crumbs">
+              {crumbs.map((crumb, index) => {
+                const current = index === crumbs.length - 1;
                 return (
-                  <a
-                    key={item.path}
-                    href={item.path}
-                    className={`route-link${isActive ? " route-link-active" : ""}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigate(item.path);
-                    }}
-                  >
-                    {item.label}
-                  </a>
+                  <li key={crumb.href}>
+                    {index > 0 ? <span className="crumb-sep">/</span> : null}
+                    {current ? (
+                      <span className="crumb-current">{crumb.label}</span>
+                    ) : (
+                      <a
+                        href={crumb.href}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          navigate(crumb.href);
+                        }}
+                      >
+                        {crumb.label}
+                      </a>
+                    )}
+                  </li>
                 );
               })}
-            </nav>
-          </section>
+            </ol>
+          </nav>
+        </header>
 
-          <div className="page-body" key={path}>
-            {renderContent()}
-          </div>
+        <div className="view" key={path}>
+          {renderContent()}
         </div>
-      </main>
-
-      <div className="activity-stack">
-        <DiscordActivity />
-        <Activity />
+        <Footer />
       </div>
+      <Dock onNavigate={navigate} />
+      <BackToTop />
     </>
   );
 }

@@ -1,4 +1,6 @@
 @import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 
 *,
 *::before,
@@ -20,10 +22,16 @@ body,
 
 body {
   background: #000;
-  color: #fff;
-  font-family: "JetBrains Mono Variable", monospace;
+  color: #ededed;
+  font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
 }
 
 /* Subtle film-grain noise over the black background */
