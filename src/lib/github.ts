@@ -39,6 +39,69 @@ type ContributionResponse = {
   contributions?: ContributionDay[];
 };
 
+const CONTRIBUTIONS_CACHE_KEY = "varp:contributions:v1";
+const CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
+let contributionsPending: Promise<ContributionResponse> | null = null;
+
+function validContributions(value: unknown): value is ContributionResponse {
+  if (!value || typeof value !== "object") return false;
+  const data = value as ContributionResponse;
+  return Array.isArray(data.contributions) && data.contributions.length <= 400
+    && data.contributions.every((day) => day && typeof day.date === "string"
+      && /^\d{4}-\d{2}-\d{2}$/.test(day.date) && Number.isFinite(Date.parse(day.date))
+      && Number.isFinite(day.count) && day.count >= 0
+      && Number.isInteger(day.level) && day.level >= 0 && day.level <= 4)
+    && (data.total?.lastYear === undefined || (Number.isFinite(data.total.lastYear) && data.total.lastYear >= 0));
+}
+
+function readContributionsCache(): ContributionResponse | null {
+  try {
+    const cached = JSON.parse(localStorage.getItem(CONTRIBUTIONS_CACHE_KEY) ?? "null");
+    const age = Date.now() - cached?.savedAt;
+    return age >= 0 && age < CACHE_MAX_AGE && validContributions(cached?.data)
+      ? cached.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadContributions(): Promise<ContributionResponse> {
+  if (!contributionsPending) {
+    contributionsPending = fetch("https://github-contributions-api.jogruber.de/v4/itsvarp?y=last")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Unable to load contributions");
+        const data: unknown = await response.json();
+        if (!validContributions(data)) throw new Error("Invalid contribution data");
+        try {
+          localStorage.setItem(CONTRIBUTIONS_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
+        } catch {
+          // Storage may be disabled; fresh data can still render normally.
+        }
+        return data;
+      })
+      .catch((error: unknown) => {
+        contributionsPending = null;
+        throw error;
+      });
+  }
+  return contributionsPending;
+}
+
+/** Render cached activity immediately and refresh independently of repository requests. */
+export function useContributions(): ContributionResponse | null {
+  const [data, setData] = useState(readContributionsCache);
+  useEffect(() => {
+    let live = true;
+    loadContributions().then((next) => {
+      if (live) setData(next);
+    }).catch(() => {
+      // Keep the last known activity when the network is unavailable.
+    });
+    return () => { live = false; };
+  }, []);
+  return data;
+}
+
 let pending: Promise<GitHubBoard> | null = null;
 
 function loadGitHub(): Promise<GitHubBoard> {
@@ -50,9 +113,7 @@ function loadGitHub(): Promise<GitHubBoard> {
       fetch(
         "https://api.github.com/users/itsvarp/repos?per_page=100&sort=updated",
       ).then((response) => response.json() as Promise<RepoResponse[]>),
-      fetch("https://github-contributions-api.jogruber.de/v4/itsvarp?y=last").then(
-        (response) => response.json() as Promise<ContributionResponse>,
-      ),
+      loadContributions(),
     ])
       .then(([user, repos, contributions]) => {
         const list = (Array.isArray(repos) ? repos : [])

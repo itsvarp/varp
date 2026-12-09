@@ -38,10 +38,20 @@ function ringPath(index: number, count = 30): string {
   return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
 }
 
-function weeksOf(days: ContributionDay[]): ContributionDay[][] {
-  const columns: ContributionDay[][] = [];
-  for (let index = 0; index < days.length; index += 7) {
-    columns.push(days.slice(index, index + 7));
+function weeksOf(days: ContributionDay[]): (ContributionDay | null)[][] {
+  if (days.length === 0) return [];
+  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
+  const start = Date.parse(`${sorted[0].date}T00:00:00Z`);
+  const end = Date.parse(`${sorted[sorted.length - 1].date}T00:00:00Z`);
+  const byDate = new Map(sorted.map((day) => [day.date, day]));
+  const cells: (ContributionDay | null)[] = Array(new Date(start).getUTCDay()).fill(null);
+  for (let date = start; date <= end; date += 86_400_000) {
+    cells.push(byDate.get(new Date(date).toISOString().slice(0, 10)) ?? null);
+  }
+  while (cells.length % 7) cells.push(null);
+  const columns: (ContributionDay | null)[][] = [];
+  for (let index = 0; index < cells.length; index += 7) {
+    columns.push(cells.slice(index, index + 7));
   }
   return columns;
 }
@@ -60,23 +70,20 @@ export function Portrait({
 
   return (
     <div className="avatar-slot">
-      {recent.length > 0 ? (
-        <svg
-          className="avatar-ring-svg"
-          viewBox="0 0 80 80"
-          aria-hidden="true"
-        >
-          {recent.map((day, index) => (
-            <path
-              key={day.date}
-              d={ringPath(index, recent.length)}
-              stroke={RING[Math.min(day.level, RING.length - 1)]}
-            />
-          ))}
-        </svg>
-      ) : (
-        <span className="avatar-ring" aria-hidden="true" />
-      )}
+      <svg
+        className="avatar-ring-svg"
+        viewBox="0 0 80 80"
+        aria-hidden="true"
+        data-state={recent.length > 0 ? "ready" : "loading"}
+      >
+        {Array.from({ length: 30 }, (_, index) => (
+          <path
+            key={index}
+            d={ringPath(index)}
+            stroke={RING[recent[index]?.level ?? 0]}
+          />
+        ))}
+      </svg>
       {total > 0 ? (
         <span className="avatar-tip">
           the ring is my last 30 days · {numberFormat.format(total)} contributions
@@ -125,17 +132,23 @@ export function ContributionGraph({ days }: { days: ContributionDay[] }) {
   const labels = new Map<number, string>();
   let previous = -4;
   weeks.forEach((week, index) => {
-    const first = week.find((day) => day.date.slice(8) === "01");
+    const first = week.find((day) => day?.date.slice(8) === "01");
     if (!first || index - previous < 4) return;
     previous = index;
     labels.set(index, MONTHS[Number(first.date.slice(5, 7)) - 1] ?? "");
   });
 
   return (
-    <div className="contrib">
+    <div
+      className="contrib-scroll"
+      tabIndex={0}
+      role="region"
+      aria-label="Contribution calendar, scroll horizontally on small screens"
+    >
+      <div className="contrib">
       <div
         className="contrib-months"
-        style={{ gridTemplateColumns: `repeat(${weeks.length}, 1fr)` }}
+        style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}
       >
         {weeks.map((week, index) => (
           <span key={week[0]?.date ?? index}>{labels.get(index) ?? ""}</span>
@@ -156,18 +169,22 @@ export function ContributionGraph({ days }: { days: ContributionDay[] }) {
           role="img"
           aria-label="Contributions over the last year"
         >
-          {weeks.map((week) => (
-            <div className="contrib-week" key={week[0]?.date ?? week.length}>
-              {week.map((day) => (
+          {weeks.map((week, index) => (
+            <div className="contrib-week" key={index}>
+              {week.map((day, weekday) => day ? (
                 <span
                   key={day.date}
                   className={`contrib-cell contrib-cell-${day.level}`}
                   title={`${numberFormat.format(day.count)} on ${day.date}`}
                 />
-              ))}
+              ) : <span className="contrib-cell contrib-cell-empty" key={`empty-${weekday}`} />)}
             </div>
           ))}
         </div>
+      </div>
+      <div className="contrib-legend" aria-hidden="true">
+        <span>Less</span>{[0, 1, 2, 3, 4].map((level) => <span key={level} className={`contrib-cell contrib-cell-${level}`} />)}<span>More</span>
+      </div>
       </div>
     </div>
   );

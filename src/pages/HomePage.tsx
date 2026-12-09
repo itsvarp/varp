@@ -4,7 +4,7 @@ import { posts } from "../data/blog";
 import { experience } from "../data/experience";
 import { GitHubIcon, MailIcon, XIcon } from "../icons";
 import { timeAgo } from "../lib/format";
-import { featuredRepos, useGitHub } from "../lib/github";
+import { featuredRepos, useContributions, useGitHub } from "../lib/github";
 import { useTaggleProfile, type DiscordPresence, type GitHubSnapshot } from "../lib/taggle";
 import { SectionLabel } from "../SectionLabel";
 import { WritingList } from "./BlogPage";
@@ -79,6 +79,7 @@ export default function HomePage({ onNavigate }: HomePageProps) {
   const [avatarFailed, setAvatarFailed] = useState(false);
   const { github, discord } = useTaggleProfile();
   const board = useGitHub();
+  const contributions = useContributions();
   const featured = board ? featuredRepos(board.repos) : [];
 
   useEffect(() => {
@@ -95,7 +96,7 @@ export default function HomePage({ onNavigate }: HomePageProps) {
       <section className="page hero">
         <div className="identity">
           <Portrait
-            days={board?.days ?? []}
+            days={contributions?.contributions ?? []}
             failed={avatarFailed}
             onFail={() => setAvatarFailed(true)}
           />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import "./App.css";
-import AsciiBackground from "./AsciiBackground";
+import PixelHeader from "./PixelHeader";
 import Dock from "./Dock";
 import { findPost } from "./data/blog";
 import { playDeepClick } from "./lib/sound";
@@ -187,8 +187,8 @@ function App() {
 
   return (
     <>
-      <AsciiBackground />
       <div className="shell">
+        {path === "/" ? <PixelHeader /> : null}
         <header className="page site-header">
           <nav aria-label="Breadcrumb">
             <ol className="crumbs">
