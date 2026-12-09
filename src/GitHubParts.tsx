@@ -1,3 +1,5 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ContributionDay, Repo } from "./lib/github";
 
 const MONTHS = [
@@ -128,7 +130,46 @@ export function RepoList({ repos }: { repos: Repo[] }) {
 }
 
 export function ContributionGraph({ days }: { days: ContributionDay[] }) {
+  const tooltipId = useId();
+  const activeCell = useRef<{ day: ContributionDay; target: HTMLElement } | null>(null);
+  const [focusedDate, setFocusedDate] = useState<string | null>(null);
+  const [tooltip, setTooltip] = useState<{ day: ContributionDay; left: number; top: number } | null>(null);
   const weeks = weeksOf(days);
+
+  function hideDay() {
+    activeCell.current = null;
+    setTooltip(null);
+  }
+
+  function updateTooltip() {
+    const active = activeCell.current;
+    if (!active) return;
+    const rect = active.target.getBoundingClientRect();
+    const clip = active.target.closest(".contrib-scroll")!.getBoundingClientRect();
+    if (rect.right <= clip.left || rect.left >= clip.right || rect.bottom <= 0 || rect.top >= window.innerHeight) {
+      setTooltip(null);
+      return;
+    }
+    setTooltip({
+      day: active.day,
+      left: Math.max(8, Math.min(window.innerWidth - 248, rect.left + rect.width / 2 - 120)),
+      top: rect.top >= 64 ? rect.top - 60 : rect.bottom + 8,
+    });
+  }
+
+  useEffect(() => {
+    window.addEventListener("scroll", updateTooltip, true);
+    window.addEventListener("resize", updateTooltip);
+    return () => {
+      window.removeEventListener("scroll", updateTooltip, true);
+      window.removeEventListener("resize", updateTooltip);
+    };
+  }, []);
+
+  function showDay(day: ContributionDay, target: HTMLElement) {
+    activeCell.current = { day, target };
+    updateTooltip();
+  }
   const labels = new Map<number, string>();
   let previous = -4;
   weeks.forEach((week, index) => {
@@ -166,16 +207,38 @@ export function ContributionGraph({ days }: { days: ContributionDay[] }) {
         </div>
         <div
           className="contrib-grid"
-          role="img"
-          aria-label="Contributions over the last year"
+          role="group"
+          aria-label="Daily contributions. Use arrow keys to explore days."
         >
           {weeks.map((week, index) => (
             <div className="contrib-week" key={index}>
               {week.map((day, weekday) => day ? (
-                <span
+                <button
+                  type="button"
                   key={day.date}
                   className={`contrib-cell contrib-cell-${day.level}`}
-                  title={`${numberFormat.format(day.count)} on ${day.date}`}
+                  tabIndex={day.date === (focusedDate ?? days[days.length - 1]?.date) ? 0 : -1}
+                  aria-label={`${numberFormat.format(day.count)} contributions on ${day.date}`}
+                  aria-describedby={tooltip?.day.date === day.date ? tooltipId : undefined}
+                  onMouseEnter={(event) => showDay(day, event.currentTarget)}
+                  onMouseLeave={hideDay}
+                  onFocus={(event) => {
+                    setFocusedDate(day.date);
+                    showDay(day, event.currentTarget);
+                  }}
+                  onBlur={hideDay}
+                  onClick={(event) => showDay(day, event.currentTarget)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") { hideDay(); return; }
+                    const offsets: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 };
+                    const offset = offsets[event.key];
+                    if (offset === undefined && event.key !== "Home" && event.key !== "End") return;
+                    event.preventDefault();
+                    const cells = Array.from(event.currentTarget.closest(".contrib-grid")!.querySelectorAll("button"));
+                    const index = cells.indexOf(event.currentTarget);
+                    const next = event.key === "Home" ? 0 : event.key === "End" ? cells.length - 1 : index + offset;
+                    cells[Math.max(0, Math.min(cells.length - 1, next))]?.focus();
+                  }}
                 />
               ) : <span className="contrib-cell contrib-cell-empty" key={`empty-${weekday}`} />)}
             </div>
@@ -186,6 +249,13 @@ export function ContributionGraph({ days }: { days: ContributionDay[] }) {
         <span>Less</span>{[0, 1, 2, 3, 4].map((level) => <span key={level} className={`contrib-cell contrib-cell-${level}`} />)}<span>More</span>
       </div>
       </div>
+      {tooltip ? createPortal(
+        <div id={tooltipId} className="contrib-tooltip" role="tooltip"
+          style={{ left: tooltip.left, top: tooltip.top }}>
+          <strong>{numberFormat.format(tooltip.day.count)} {tooltip.day.count === 1 ? "contribution" : "contributions"}</strong>
+          <span>{new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${tooltip.day.date}T00:00:00Z`))}</span>
+        </div>, document.body,
+      ) : null}
     </div>
   );
 }

@@ -846,7 +846,7 @@ kbd {
   width: 100%;
   aspect-ratio: 1;
   border-radius: 2px;
-  background: #161b22;
+  background: var(--surface);
   align-self: start;
 }
 
@@ -948,3 +948,38 @@ kbd {
   section[aria-label="Contributions"] .section-label { flex-wrap: wrap; }
   section[aria-label="Contributions"] .section-count { font-size: 10px; }
 }
+
+button.contrib-cell {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+button.contrib-cell:hover,
+button.contrib-cell:focus-visible {
+  outline: 1px solid #a0a0a0;
+  outline-offset: 1px;
+}
+
+.contrib-tooltip {
+  position: fixed;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: min(240px, calc(100vw - 16px));
+  min-height: 50px;
+  padding: 8px 12px;
+  border: 1px solid #303030;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 4px 16px #0008;
+  font: 11px/1.4 "Geist Mono Variable", monospace;
+  pointer-events: none;
+}
+
+.contrib-tooltip strong { font-weight: 500; }
+.contrib-tooltip span { color: var(--muted); }

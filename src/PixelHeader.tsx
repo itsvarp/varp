@@ -26,6 +26,19 @@ export default function PixelHeader() {
     let lastFrame = 0;
     let time = 0;
     let visible = true;
+    const pointer = { x: 0, y: 0, active: false, strength: 0 };
+
+    function trackPointer(event: PointerEvent) {
+      if (motion.matches || event.pointerType !== "mouse") return;
+      const rect = surface.getBoundingClientRect();
+      pointer.x = event.clientX - rect.left;
+      pointer.y = event.clientY - rect.top;
+      pointer.active = pointer.x >= 0 && pointer.x <= width && pointer.y >= 0 && pointer.y <= height;
+    }
+
+    function resetPointer() {
+      pointer.active = false;
+    }
     let clusters: { x: number; phase: number; duration: number; drift: number;
       pixels: { x: number; y: number; lift: number; shade: number }[] }[] = [];
 
@@ -40,11 +53,18 @@ export default function PixelHeader() {
 
         for (const pixel of cluster.pixels) {
           // Snap each moving spark to the pixel grid; no blur or stretched trails.
-          const x = Math.round((centerX + pixel.x * spread) / STEP) * STEP;
-          const y = Math.round((centerY + pixel.y * spread - pixel.lift * life * 22) / STEP) * STEP;
+          let x = Math.round((centerX + pixel.x * spread) / STEP) * STEP;
+          let y = Math.round((centerY + pixel.y * spread - pixel.lift * life * 22) / STEP) * STEP;
+          const dx = x - pointer.x;
+          const dy = y - pointer.y;
+          const distance = Math.hypot(dx, dy);
+          const influence = Math.max(0, 1 - distance / 72) ** 2 * pointer.strength;
+          // A small local nudge and highlight, eased out when the cursor leaves.
+          x += Math.round(dx / Math.max(1, distance) * influence * 6);
+          y += Math.round(dy / Math.max(1, distance) * influence * 6);
           if (x < 0 || x > width - STEP || y < 0 || y > height - STEP) continue;
           const bottomFade = Math.max(0, 1 - y / height);
-          ctx.globalAlpha = fade * bottomFade * (0.4 + pixel.shade * 0.17);
+          ctx.globalAlpha = Math.min(1, fade * bottomFade * (0.4 + pixel.shade * 0.17) + influence * 0.1);
           ctx.fillStyle = COLORS[pixel.shade];
           ctx.fillRect(x, y, STEP - 1, STEP - 1);
         }
@@ -83,6 +103,7 @@ export default function PixelHeader() {
       if (now - lastFrame >= FRAME_MS) {
         time += lastFrame ? Math.min((now - lastFrame) / 1000, 0.1) : 0;
         lastFrame = now;
+        pointer.strength += ((pointer.active ? 1 : 0) - pointer.strength) * 0.15;
         draw();
       }
       frame = window.requestAnimationFrame(animate);
@@ -91,6 +112,10 @@ export default function PixelHeader() {
     function syncAnimation() {
       window.cancelAnimationFrame(frame);
       lastFrame = 0;
+      if (motion.matches) {
+        pointer.active = false;
+        pointer.strength = 0;
+      }
       if (!motion.matches && !document.hidden && visible) {
         frame = window.requestAnimationFrame(animate);
       } else {
@@ -107,10 +132,18 @@ export default function PixelHeader() {
     intersectionObserver.observe(surface);
     motion.addEventListener("change", syncAnimation);
     document.addEventListener("visibilitychange", syncAnimation);
+    window.addEventListener("pointermove", trackPointer, { passive: true });
+    document.addEventListener("pointerleave", resetPointer);
+    window.addEventListener("blur", resetPointer);
+    window.addEventListener("scroll", resetPointer, { passive: true });
     resize();
     syncAnimation();
     return () => {
       window.cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", trackPointer);
+      document.removeEventListener("pointerleave", resetPointer);
+      window.removeEventListener("blur", resetPointer);
+      window.removeEventListener("scroll", resetPointer);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       motion.removeEventListener("change", syncAnimation);
