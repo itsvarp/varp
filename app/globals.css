@@ -1,0 +1,1748 @@
+@import "tailwindcss";
+
+/*
+  JetBrainsMono Nerd Font, self-hosted. Two cuts, 400 and 500. Names carry
+  a content hash, so the files are cached for a year. Until they arrive,
+  text sets in the system monospace.
+*/
+@font-face {
+  font-family: "JetBrainsMono Nerd Font";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-nerd-400.befb3ed3.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrainsMono Nerd Font";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-nerd-500.ea8a8f9f.woff2") format("woff2");
+}
+
+/*
+  Design system
+  ─────────────
+  Font      JetBrainsMono Nerd Font, self-hosted (one family, two weights: 400 / 500)
+  Sizes     13 · 14 · 16 · 20 · 28  (rem-based, 8px rhythm)
+  Colors    ink · ink-2 · ink-3 · rule · paper · well
+  Spacing   8px grid. Section 64 · block 32 · item 16 · inline 8
+  Column    800px
+*/
+
+@theme {
+  --font-sans: "JetBrainsMono Nerd Font", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-mono: "JetBrainsMono Nerd Font", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-paper: #0a0a0a;
+  --color-well: #1a1a1c;
+  --color-ink: #ededf0;
+  --color-ink-2: #a1a1a6;
+  --color-ink-3: #6e6e73;
+  --color-rule: #252528;
+
+  /* States, used sparingly inside interactive figures. GitHub's greens and reds. */
+  --color-positive: #3fb950;
+  --color-negative: #f85149;
+  --color-attention: #d29922;
+  --color-info: #4493f8;
+  --color-code: #1a1a1c;
+
+  /* Compatibility aliases for existing components */
+  --color-background: #0a0a0a;
+  --color-foreground: #ededf0;
+  --color-border: #252528;
+  --color-muted: #1a1a1c;
+  --color-muted-foreground: #a1a1a6;
+  --color-secondary: #1a1a1c;
+  --color-secondary-foreground: #ededf0;
+  --color-primary: #ededf0;
+  --color-primary-foreground: #0a0a0a;
+  --color-card: #0a0a0a;
+  --color-accent: #1a1a1c;
+  --color-ring: #ededf0;
+  --color-destructive: #ff3b30;
+  --color-destructive-foreground: #ffffff;
+  --color-input: #252528;
+  --color-popover: #1a1a1c;
+  --color-popover-foreground: #ededf0;
+  --color-card-foreground: #ededf0;
+  --color-accent-foreground: #ededf0;
+
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.25rem;
+  --text-caption--letter-spacing: 0;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.375rem;
+  --text-small--letter-spacing: -0.006em;
+  --text-body: 1rem;
+  --text-body--line-height: 1.625rem;
+  --text-body--letter-spacing: -0.011em;
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.75rem;
+  --text-lead--letter-spacing: -0.017em;
+  --text-title: 1.75rem;
+  --text-title--line-height: 2.125rem;
+  --text-title--letter-spacing: -0.022em;
+  --text-display: 1.75rem;
+  --text-display--line-height: 2.25rem;
+  --text-display--letter-spacing: -0.022em;
+
+  --radius: 0;
+}
+
+/* Base */
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 240 3% 12%;
+    --border: 240 11% 92%;
+
+    /*
+      Motion. Three curves, none of them ease-in: an entrance or exit starts
+      fast, something moving across the screen accelerates and settles, a
+      panel slides like an iOS sheet. Most UI stays under 300ms.
+    */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+    /* The one non-gray: a highlighter, used only to mark a linked heading */
+    --color-mark: #3b3420;
+
+    /* Code: GitHub's dark palette. */
+    --sh-identifier: #e6edf3;
+    --sh-keyword: #ff7b72;
+    --sh-string: #a5d6ff;
+    --sh-class: #ffa657;
+    --sh-property: #79c0ff;
+    --sh-entity: #d2a8ff;
+    --sh-jsxliterals: #7ee787;
+    --sh-sign: #e6edf3;
+    --sh-comment: #8b949e;
+    --sh-space: transparent;
+    --sh-break: transparent;
+  }
+
+  /*
+    Dark: same six tokens, same contrast steps, inverted. Follows the system
+    unless the page forces a scheme (data-theme on <html>).
+  */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --color-paper: #0a0a0a;
+      --color-well: #1a1a1c;
+      --color-ink: #ededf0;
+      --color-ink-2: #a1a1a6;
+      --color-ink-3: #6e6e73;
+      --color-rule: #252528;
+      --color-mark: #3b3420;
+
+      --color-background: #0a0a0a;
+      --color-foreground: #ededf0;
+      --color-border: #252528;
+      --color-muted: #1a1a1c;
+      --color-muted-foreground: #a1a1a6;
+      --color-secondary: #1a1a1c;
+      --color-secondary-foreground: #ededf0;
+      --color-primary: #ededf0;
+      --color-primary-foreground: #0a0a0a;
+      --color-card: #0a0a0a;
+      --color-accent: #1a1a1c;
+      --color-ring: #ededf0;
+      --color-input: #252528;
+      --color-popover: #1a1a1c;
+      --color-popover-foreground: #ededf0;
+      --color-card-foreground: #ededf0;
+      --color-accent-foreground: #ededf0;
+
+      /* Code: GitHub's dark palette. */
+      --sh-identifier: #e6edf3;
+      --sh-keyword: #ff7b72;
+      --sh-string: #a5d6ff;
+      --sh-class: #ffa657;
+      --sh-property: #79c0ff;
+      --sh-entity: #d2a8ff;
+      --sh-jsxliterals: #7ee787;
+      --sh-sign: #e6edf3;
+      --sh-comment: #8b949e;
+      --color-code: #1a1a1c;
+      --color-positive: #3fb950;
+      --color-negative: #f85149;
+      --color-attention: #d29922;
+      --color-info: #4493f8;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --color-paper: #0a0a0a;
+    --color-well: #1a1a1c;
+    --color-ink: #ededf0;
+    --color-ink-2: #a1a1a6;
+    --color-ink-3: #6e6e73;
+    --color-rule: #252528;
+    --color-mark: #3b3420;
+
+    --color-background: #0a0a0a;
+    --color-foreground: #ededf0;
+    --color-border: #252528;
+    --color-muted: #1a1a1c;
+    --color-muted-foreground: #a1a1a6;
+    --color-secondary: #1a1a1c;
+    --color-secondary-foreground: #ededf0;
+    --color-primary: #ededf0;
+    --color-primary-foreground: #0a0a0a;
+    --color-card: #0a0a0a;
+    --color-accent: #1a1a1c;
+    --color-ring: #ededf0;
+    --color-input: #252528;
+    --color-popover: #1a1a1c;
+    --color-popover-foreground: #ededf0;
+    --color-card-foreground: #ededf0;
+    --color-accent-foreground: #ededf0;
+
+    /* Code: GitHub's dark palette. */
+    --sh-identifier: #e6edf3;
+    --sh-keyword: #ff7b72;
+    --sh-string: #a5d6ff;
+    --sh-class: #ffa657;
+    --sh-property: #79c0ff;
+    --sh-entity: #d2a8ff;
+    --sh-jsxliterals: #7ee787;
+    --sh-sign: #e6edf3;
+    --sh-comment: #8b949e;
+    --color-code: #1a1a1c;
+    --color-positive: #3fb950;
+    --color-negative: #f85149;
+    --color-attention: #d29922;
+    --color-info: #4493f8;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  /* A scheme switch happens in one frame, not as a smear of transitions. */
+  :root[data-switching] *,
+  :root[data-switching] *::before,
+  :root[data-switching] *::after {
+    transition: none !important;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "calt", "liga";
+    font-optical-sizing: auto;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    color-scheme: dark;
+    scrollbar-gutter: stable;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  p, li, dd, blockquote, figcaption {
+    text-wrap: pretty;
+  }
+
+  time, .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+
+  /* Pressing a button should feel like pressing something. Wide ones don't shrink. */
+  button:active:not(:disabled) {
+    scale: 0.97;
+  }
+
+  :is(.code-more, .zoom-thumb, .row > button):active {
+    scale: none !important;
+  }
+
+  /* Content images get a hairline so they never bleed into the page. */
+  .outlined {
+    outline: 1px solid rgb(0 0 0 / 0.1);
+    outline-offset: -1px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .outlined {
+      outline-color: rgb(255 255 255 / 0.1);
+    }
+  }
+
+  :root[data-theme="dark"] .outlined {
+    outline-color: rgb(255 255 255 / 0.1);
+  }
+
+  body {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    letter-spacing: var(--text-body--letter-spacing);
+  }
+
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    transition: scale 150ms var(--ease-out);
+  }
+
+  h1, h2, h3, h4 {
+    font-weight: 500;
+  }
+
+  strong, b {
+    font-weight: 500;
+  }
+
+  img, video {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  input[type="text"],
+  input[type="email"] {
+    appearance: none;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+}
+
+/* Article prose */
+.prose {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: var(--text-body--letter-spacing);
+  color: var(--color-ink);
+}
+
+.prose > * + * {
+  margin-top: 1.5rem;
+}
+
+.prose h1 {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+  margin-top: 4rem;
+}
+
+.prose h2 {
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  letter-spacing: var(--text-lead--letter-spacing);
+  margin-top: 4rem;
+  scroll-margin-top: 2rem;
+}
+
+.prose h3 {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  margin-top: 3rem;
+  scroll-margin-top: 2rem;
+}
+
+.prose h4, .prose h5, .prose h6 {
+  font-size: var(--text-body);
+  margin-top: 2rem;
+}
+
+.prose h2 + *, .prose h3 + *, .prose h4 + * {
+  margin-top: 0.75rem;
+}
+
+.prose p {
+  margin-top: 1.5rem;
+}
+
+.prose a {
+  text-decoration: underline;
+  text-decoration-color: var(--color-ink-3);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color 150ms ease;
+}
+
+.prose a:hover {
+  text-decoration-color: var(--color-ink);
+}
+
+.prose ul, .prose ol {
+  padding-left: 1.25rem;
+}
+
+.prose ul {
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose li {
+  padding-left: 0.25rem;
+}
+
+.prose li + li {
+  margin-top: 0.5rem;
+}
+
+.prose li::marker {
+  color: var(--color-ink-3);
+}
+
+.prose blockquote {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--color-rule);
+  color: var(--color-ink-2);
+}
+
+.prose hr {
+  border: 0;
+  height: auto;
+  margin: 4rem 0;
+  overflow: visible;
+  text-align: center;
+}
+
+.prose hr::after {
+  content: "· · ·";
+  color: var(--color-ink-3);
+  letter-spacing: 0.6em;
+  margin-right: -0.6em;
+}
+
+/* Following a link to a heading marks it, then lets the mark fade. */
+.prose :target {
+  border-radius: 3px;
+  animation: mark 2.8s var(--ease-out) both;
+}
+
+@keyframes mark {
+  0%, 55% {
+    background-color: var(--color-mark);
+    box-shadow: 0 0 0 0.3em var(--color-mark);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0.3em transparent;
+  }
+}
+
+.prose img {
+  margin: 0;
+}
+
+.prose figure figcaption {
+  margin-top: 0.5rem;
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  color: var(--color-ink-2);
+}
+
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  letter-spacing: 0;
+}
+
+.prose :not(pre) > code {
+  background: var(--color-well);
+  padding: 0.125rem 0.3125rem;
+  border-radius: 4px;
+  font-size: 0.8125em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.prose pre {
+  background: var(--color-code);
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.375rem;
+  tab-size: 2;
+}
+
+.prose pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+/*
+  Code blocks. A quiet header when the post names the file; Copy always
+  visible; long code shows its first twelve lines and fades at the edge
+  until it's asked to open.
+*/
+.prose .code {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-code);
+}
+
+.prose .code pre {
+  margin: 0;
+  border-radius: 0;
+  background: none;
+  overscroll-behavior-x: contain;
+}
+
+.prose .code > .code-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+}
+
+/* With no header, Copy floats over the first line on the block's own color. */
+.prose .code > .code-copy {
+  background: var(--color-code);
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 2.5rem;
+  padding: 0 0.5rem 0 1.25rem;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.prose .code-head {
+  margin: 0;
+}
+
+.code-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-ink-2);
+}
+
+.code-copy {
+  display: inline-grid;
+  align-items: center;
+  justify-items: end;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border-radius: 6px;
+  font-size: var(--text-caption);
+  color: var(--color-ink-2);
+  transition: color 150ms ease, scale 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .code-copy:hover {
+    color: var(--color-ink);
+  }
+}
+
+.code-body {
+  transition: height 320ms var(--ease-out);
+}
+
+.code[data-collapsed] .code-body {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 4.5rem), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 4.5rem), transparent);
+}
+
+.code-more {
+  display: block;
+  width: 100%;
+  height: 2.5rem;
+  border-top: 1px solid var(--color-rule);
+  font-size: var(--text-caption);
+  color: var(--color-ink-2);
+  transition: color 150ms ease;
+}
+
+.code[data-collapsed] .code-more {
+  border-top-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .code-more:hover {
+    color: var(--color-ink);
+  }
+}
+
+.sh__token--comment {
+  font-style: italic;
+  color: var(--sh-comment);
+}
+
+/* A note set apart from the argument: quieter, smaller, on a rule. */
+.prose .callout {
+  padding: 0.125rem 0 0.125rem 1.25rem;
+  border-left: 2px solid var(--color-rule);
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  color: var(--color-ink-2);
+}
+
+.prose .callout > * + * {
+  margin-top: 0.75rem;
+}
+
+.prose .callout p {
+  margin: 0;
+}
+
+/* Pros, cons and other short lists in a well: no bullets, no indent. */
+.prose .list-card p {
+  margin: 0;
+}
+
+.prose .list-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prose .list-card p + ul {
+  margin-top: 0.5rem;
+}
+
+.prose .list-card li {
+  padding: 0;
+}
+
+.prose .list-card li + li {
+  margin-top: 0.375rem;
+}
+
+/* In the components layer, so utility classes inside a figure still win. */
+@layer components {
+  /*
+    Interactive figures in articles share one shell: a hairline card with an
+    optional head (title left, controls right), a body, and an optional foot
+    for the caption or the current state. Inside, prose rules are reset.
+  */
+  .figure {
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--color-paper);
+    box-shadow: inset 0 0 0 1px var(--color-rule);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    letter-spacing: var(--text-small--letter-spacing);
+  }
+
+  .prose .figure {
+    margin-top: 2rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .prose .figure :where(p, ul, ol, li, h3, h4, figure, pre) {
+    margin: 0;
+    padding: 0;
+  }
+
+  .prose .figure :where(ul, ol) {
+    list-style: none;
+  }
+
+  .figure-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem 0.5rem 1rem;
+    border-bottom: 1px solid var(--color-rule);
+    color: var(--color-ink-2);
+  }
+
+  .figure-title {
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+
+  .figure-body {
+    padding: 1.25rem 1rem;
+  }
+
+  .figure-foot {
+    padding: 0.625rem 1rem;
+    border-top: 1px solid var(--color-rule);
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+    color: var(--color-ink-2);
+  }
+
+  .figure-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: 1.75rem;
+    padding: 0 0.625rem;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px var(--color-rule);
+    color: var(--color-ink);
+    font-size: var(--text-caption);
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color 150ms ease, color 150ms ease, scale 150ms var(--ease-out);
+  }
+
+  .figure-button[data-variant="primary"] {
+    background: var(--color-ink);
+    box-shadow: none;
+    color: var(--color-paper);
+  }
+
+  .figure-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .figure-button:not([data-variant="primary"]):not(:disabled):hover {
+      background: var(--color-well);
+    }
+  }
+
+  .figure-segment {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--color-well);
+  }
+
+  .figure-segment > button {
+    height: 1.5rem;
+    padding: 0 0.625rem;
+    border-radius: 6px;
+    color: var(--color-ink-2);
+    font-size: var(--text-caption);
+    transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease, scale 150ms var(--ease-out);
+  }
+
+  .figure-segment > button[aria-pressed="true"],
+  .figure-segment > button[aria-selected="true"],
+  .figure-segment > button[aria-checked="true"] {
+    background: var(--color-paper);
+    box-shadow: 0 0 0 1px var(--color-rule), 0 1px 2px rgb(0 0 0 / 0.06);
+    color: var(--color-ink);
+  }
+}
+
+/* Link lists inside an article use the site's own rows. */
+.prose .lines {
+  margin-left: -0.5rem;
+  margin-right: -0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.prose > * + .lines {
+  margin-top: 1rem;
+}
+
+.prose .lines li {
+  padding: 0;
+}
+
+.prose .lines li + li {
+  margin-top: 0;
+}
+
+.prose .lines a {
+  text-decoration: none;
+}
+
+.prose table {
+  width: 100%;
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+}
+
+.prose th, .prose td {
+  text-align: left;
+  padding: 0.75rem 1rem 0.75rem 0;
+  border-bottom: 1px solid var(--color-rule);
+  vertical-align: top;
+}
+
+.prose th {
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+
+/* Each heading links to itself; the "#" waits in the margin until hovered. */
+.prose :is(h1, h2, h3, h4) {
+  position: relative;
+}
+
+.prose .anchor {
+  position: absolute;
+  top: 0;
+  left: -1.125em;
+  width: 1em;
+  color: var(--color-ink-3);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .prose :is(h1, h2, h3, h4):hover .anchor {
+    opacity: 1;
+  }
+
+  .prose .anchor:hover {
+    color: var(--color-ink);
+  }
+}
+
+.prose .anchor:focus-visible {
+  opacity: 1;
+}
+
+/*
+  Contents. Above the article on narrow screens; in the right margin on wide
+  ones, sticky, with the current section in ink.
+*/
+.article-frame {
+  position: relative;
+}
+
+.toc {
+  margin-bottom: 3.5rem;
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+}
+
+.toc-label {
+  margin-bottom: 0.5rem;
+  color: var(--color-ink-2);
+}
+
+.toc ol {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc a {
+  display: block;
+  color: var(--color-ink-2);
+  text-wrap: pretty;
+  transition: color 150ms ease;
+}
+
+.toc a[aria-current] {
+  color: var(--color-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .toc a:hover {
+    color: var(--color-ink);
+  }
+}
+
+@media (min-width: 1180px) {
+  .toc {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(100% + 4rem);
+    width: min(14rem, calc((100vw - 800px) / 2 - 6rem));
+    margin: 0;
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+  }
+
+  .toc-inner {
+    position: sticky;
+    top: 3rem;
+  }
+
+  .toc a {
+    color: var(--color-ink-2);
+  }
+
+  .toc a[aria-current] {
+    color: var(--color-ink);
+  }
+}
+
+/*
+  Image zoom. The backdrop fades; the image grows from the thumbnail's spot
+  (transform-origin is set from it) and returns there faster than it came.
+*/
+.zoom-thumb {
+  cursor: zoom-in;
+}
+
+.zoom-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 4vh 4vw;
+  background: color-mix(in srgb, var(--color-paper) 88%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  cursor: zoom-out;
+  animation: fade-in 240ms var(--ease-out) both;
+}
+
+.zoom-overlay[data-closing] {
+  animation: zoom-fade-out 180ms var(--ease-out) both;
+}
+
+.zoom-image {
+  max-width: 100%;
+  max-height: 92vh;
+  border-radius: 10px;
+  box-shadow: 0 24px 64px -24px rgb(0 0 0 / 0.35);
+  animation: zoom-in 320ms var(--ease-out) both;
+}
+
+.zoom-overlay[data-closing] .zoom-image {
+  animation: zoom-out 180ms var(--ease-out) both;
+}
+
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+
+@keyframes zoom-out {
+  to {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+@keyframes zoom-fade-out {
+  to { opacity: 0; }
+}
+
+/* Scrollbar */
+/* Scrollbars are the system's: thin, and only where something scrolls. */
+:root {
+  scrollbar-color: color-mix(in srgb, var(--color-ink-3) 45%, transparent) transparent;
+}
+
+.prose pre,
+.figure pre {
+  scrollbar-width: thin;
+}
+
+/* Utilities */
+@utility link {
+  color: var(--color-ink-2);
+  transition: color 150ms ease;
+
+  &:hover {
+    color: var(--color-ink);
+  }
+}
+
+@utility link-ink {
+  transition: color 150ms ease;
+
+  &:hover {
+    color: var(--color-ink-2);
+  }
+}
+
+@utility rule {
+  border-top: 1px solid var(--color-rule);
+}
+
+@utility fade-in {
+  animation: fade-in 400ms ease both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/*
+  Home
+  ────
+  One size, two inks. Every line reads "Name, note" with its date on the
+  right; things that were made inside a job hang off it on a small tree.
+*/
+/*
+  First visit of a session: the page arrives as one wave, not a queue.
+  The name leads and travels furthest, the introduction follows with less,
+  the lists only fade. Gaps between beats shrink as it goes. After that,
+  the page is simply there.
+*/
+html:not([data-seen]) [data-in] {
+  animation: arrive 520ms var(--ease-out) both;
+  animation-delay: var(--at, 0ms);
+}
+
+html:not([data-seen]) [data-in="lead"] {
+  --rise: 12px;
+  animation-duration: 640ms;
+}
+
+html:not([data-seen]) [data-in="support"] {
+  --rise: 8px;
+}
+
+html:not([data-seen]) [data-in="fade"] {
+  --rise: 0px;
+  --blur: 0px;
+  animation-duration: 600ms;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise, 4px);
+    filter: blur(var(--blur, 4px));
+  }
+}
+
+.home-sections {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3.5rem;
+}
+
+.home-section > h2 {
+  margin-bottom: 0.5rem;
+  font-size: var(--text-body);
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+
+.home-section ul,
+.lines {
+  list-style: none;
+  margin: 0 -0.5rem;
+  padding: 0;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  column-gap: 1rem;
+  padding: 0.3125rem 0.5rem;
+  border-radius: 6px;
+  transition: background-color 120ms ease;
+}
+
+.row > a,
+.row > button {
+  min-width: 0;
+}
+
+.row > a::after,
+.row > button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.row > button {
+  text-align: left;
+  scale: none;
+}
+
+.row .comma,
+.row .note,
+.row .when {
+  color: var(--color-ink-2);
+  transition: color 140ms ease;
+}
+
+.row .when {
+  flex: none;
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:hover {
+    background: var(--color-well);
+    transition-duration: 0ms;
+  }
+
+  .row:hover :is(.comma, .note, .when) {
+    color: var(--color-ink);
+  }
+}
+
+.row:has(> :focus-visible) {
+  outline: 1.5px solid var(--color-ink);
+  outline-offset: -1.5px;
+}
+
+.row > :focus-visible {
+  outline: none;
+}
+
+/* A second label swaps in for the first while hovering a line (the email’s "Copy"). */
+.row .when[data-hint] > span {
+  grid-area: 1 / 1;
+  transition: opacity 160ms ease, filter 160ms ease;
+}
+
+.row .when[data-hint] {
+  display: inline-grid;
+  justify-items: end;
+}
+
+.row .when[data-hint] > span + span {
+  opacity: 0;
+  filter: blur(2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:hover .when[data-hint] > span:first-child {
+    opacity: 0;
+    filter: blur(2px);
+  }
+
+  .row:hover .when[data-hint] > span + span {
+    opacity: 1;
+    filter: none;
+    color: var(--color-ink);
+  }
+}
+
+/* Narrow screens: the note drops under the name and gets the full width. */
+@media (max-width: 539px) {
+  .row {
+    display: block;
+  }
+
+  .row .when {
+    position: absolute;
+    top: 0.3125rem;
+    right: 0.5rem;
+  }
+
+  .row .name {
+    display: inline-block;
+    padding-right: 6.5rem;
+  }
+
+  .row .comma {
+    display: none;
+  }
+
+  .row .note {
+    display: block;
+  }
+
+  .home-section .row .note::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+/* The same, when the column itself is phone-width. */
+@container site (max-width: 539px) {
+  .row {
+    display: block;
+  }
+
+  .row .when {
+    position: absolute;
+    top: 0.3125rem;
+    right: 0.5rem;
+  }
+
+  .row .name {
+    display: inline-block;
+    padding-right: 6.5rem;
+  }
+
+  .row .comma {
+    display: none;
+  }
+
+  .row .note {
+    display: block;
+  }
+
+  .home-section .row .note::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+/* What a job made hangs off it. */
+.tree {
+  padding-left: 1.25rem !important;
+  margin: 0 !important;
+}
+
+.tree > li {
+  position: relative;
+}
+
+.tree > li::before {
+  content: "";
+  position: absolute;
+  top: 0.4375rem;
+  left: -0.4375rem;
+  width: 0.5rem;
+  height: 0.625rem;
+  border: solid var(--color-ink-3);
+  border-width: 0 0 1px 1px;
+  border-bottom-left-radius: 2px;
+  opacity: 0.6;
+}
+
+/* Something published since you were last here. */
+.row .when[data-new] {
+  color: var(--color-ink);
+}
+
+.row .when[data-new]::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 0.5rem;
+  vertical-align: 0.15em;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+
+/* Hovering a line with something to show puts it beside the column. */
+.peek {
+  display: none;
+}
+
+@media (min-width: 1180px) and (hover: hover) {
+  .peek {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(100% + 4rem);
+    width: min(24rem, calc((100vw - 800px) / 2 - 6rem));
+    pointer-events: none;
+  }
+}
+
+/*
+  The preview sits level with the line you're on and glides when you move
+  to another one. It grows out of the list's side, not its own center, and
+  it doesn't glide in from wherever it last was: it appears in place.
+*/
+.peek-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-well);
+  opacity: 0;
+  scale: 0.98;
+  transform-origin: 0 50%;
+  translate: 0 var(--y, 0px);
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+}
+
+.peek[data-on] .peek-stage {
+  opacity: 1;
+  scale: 1;
+}
+
+.peek[data-gliding] .peek-stage {
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out),
+    translate 260ms var(--ease-in-out);
+}
+
+.peek-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  border-radius: inherit;
+  animation: peek-swap 180ms var(--ease-out) both;
+}
+
+@keyframes peek-swap {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+
+/*
+  Switching language: everything that changes fades out for a beat,
+  changes, and comes back.
+*/
+[data-i18n] {
+  transition: opacity 200ms var(--ease-out);
+}
+
+html[data-swapping] [data-i18n] {
+  opacity: 0;
+  transition-duration: 120ms;
+}
+
+html[data-lang="tr"]:not([data-lang-ready]) [data-i18n] {
+  visibility: hidden;
+}
+
+/* Header: the name, and the visit notches under it. */
+.home-head {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 1rem;
+  padding-bottom: 0.6875rem;
+}
+
+.home-head::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--color-rule);
+}
+
+.cetele {
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  height: 9px;
+  overflow: visible;
+}
+
+.cetele path {
+  fill: none;
+  stroke: var(--color-ink-2);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.cetele path[data-fresh] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: notch 420ms cubic-bezier(0.2, 0.7, 0.2, 1) 900ms forwards;
+}
+
+@keyframes notch {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ── View transitions ─────────────────────────────────────────────── */
+
+/*
+  Navigations run inside React's <ViewTransition> (components/transitions.tsx).
+  The old page leaves fast, the new one arrives a touch slower and a beat
+  later, so the two never sit on top of each other. Going into something,
+  the new page rises a few pixels into place; coming back, it settles down
+  into place; anything else just crossfades. No blur: a whole page
+  smeared for a frame reads as a glitch, not as motion.
+*/
+:root {
+  --vt-exit: 120ms;
+  --vt-enter: 220ms;
+  --vt-gap: 60ms;
+  --vt-move: 320ms;
+}
+
+/* Clicks go to the live page, not the overlay. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* What isn't named holds still: the background, the header between inner pages. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(.page-fade),
+::view-transition-old(.page-forward),
+::view-transition-old(.page-back) {
+  animation: vt-out var(--vt-exit) var(--ease-out) both;
+}
+
+::view-transition-new(.page-fade),
+::view-transition-new(.page-forward),
+::view-transition-new(.page-back) {
+  animation: vt-in var(--vt-enter) var(--ease-out) var(--vt-gap) both;
+}
+
+::view-transition-old(.page-forward) {
+  --vt-to: -4px;
+}
+
+::view-transition-new(.page-forward) {
+  --vt-from: 6px;
+}
+
+::view-transition-old(.page-back) {
+  --vt-to: 4px;
+}
+
+::view-transition-new(.page-back) {
+  --vt-from: -6px;
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    translate: 0 var(--vt-to, 0);
+  }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--vt-from, 0);
+  }
+}
+
+/*
+  The clicked title on its way to the heading of the page it opens. The
+  box travels; the two texts stay at their own sizes (a 16px line is never
+  stretched into a 28px heading) and hand over: the line fades out in the
+  first half, the heading fades in over the second.
+*/
+::view-transition-group(.morph) {
+  animation-duration: var(--vt-move);
+  animation-timing-function: var(--ease-in-out);
+}
+
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  inline-size: auto;
+  block-size: auto;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(.morph) {
+  animation: vt-title-out var(--vt-move) var(--ease-out) both;
+}
+
+::view-transition-new(.morph) {
+  animation: vt-title-in var(--vt-move) var(--ease-out) both;
+}
+
+@keyframes vt-title-out {
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-title-in {
+  0%,
+  35% {
+    opacity: 0;
+  }
+}
+
+/* Less motion: pages only crossfade, and the title changes in place. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.page-fade),
+  ::view-transition-old(.page-forward),
+  ::view-transition-old(.page-back) {
+    animation-name: vt-fade-out;
+  }
+
+  ::view-transition-new(.page-fade),
+  ::view-transition-new(.page-forward),
+  ::view-transition-new(.page-back) {
+    animation-name: fade-in;
+  }
+
+  ::view-transition-group(.morph),
+  ::view-transition-old(.morph),
+  ::view-transition-new(.morph) {
+    animation-duration: 0s;
+  }
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/*
+  Contribution calendar, from cuft.dev. The greens are the activity scale;
+  everything else uses the page tokens.
+*/
+.contrib-block {
+  --contrib-1: #0e4429;
+  --contrib-2: #006d32;
+  --contrib-3: #26a641;
+  --contrib-4: #39d353;
+}
+
+.contrib-label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  color: var(--color-ink-2);
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+.contrib-label h2 {
+  color: inherit;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.contrib-note {
+  color: var(--color-ink-3);
+}
+
+.contrib-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  color: var(--color-ink-3);
+}
+
+.contrib-more svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .contrib-more:hover {
+    color: var(--color-ink);
+  }
+
+  .contrib-more:hover svg {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contrib-more svg {
+    transform: none;
+  }
+}
+
+.contrib-scroll {
+  overflow: hidden;
+  padding-top: 4px;
+}
+
+.contrib {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 6px;
+  width: 100%;
+}
+
+.contrib-months {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1;
+  margin-bottom: 6px;
+  gap: 3px;
+  color: var(--color-ink-3);
+  font-size: var(--text-caption);
+  line-height: 1;
+}
+
+.contrib-months span {
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.contrib-body {
+  display: contents;
+}
+
+.contrib-days {
+  display: grid;
+  grid-column: 1;
+  grid-row: 2;
+  grid-template-rows: repeat(7, 1fr);
+  color: var(--color-ink-3);
+  font-size: var(--text-caption);
+  line-height: 1;
+}
+
+.contrib-days span {
+  display: flex;
+  align-items: center;
+}
+
+.contrib-grid {
+  display: grid;
+  grid-column: 2;
+  grid-row: 2;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+.contrib-week {
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.contrib-cell {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: var(--color-well);
+  align-self: start;
+}
+
+.contrib-cell-1 { background: var(--contrib-1); }
+.contrib-cell-2 { background: var(--contrib-2); }
+.contrib-cell-3 { background: var(--contrib-3); }
+.contrib-cell-4 { background: var(--contrib-4); }
+
+.contrib-cell-empty {
+  visibility: hidden;
+}
+
+.contrib-legend {
+  display: flex;
+  grid-column: 2;
+  grid-row: 3;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  color: var(--color-ink-3);
+  font-size: var(--text-caption);
+}
+
+.contrib-legend .contrib-cell {
+  width: 10px;
+  height: 10px;
+  align-self: center;
+}
+
+.contrib-legend > span:first-child { margin-right: 4px; }
+.contrib-legend > span:last-child { margin-left: 4px; }
+
+button.contrib-cell {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  scale: 1;
+}
+
+button.contrib-cell:focus-visible {
+  outline: 1px solid var(--color-ink-2);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.contrib-cell:hover {
+    outline: 1px solid var(--color-ink-2);
+    outline-offset: 1px;
+  }
+}
+
+.contrib-tooltip {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: min(240px, calc(100vw - 16px));
+  min-height: 50px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  background: var(--color-well);
+  color: var(--color-ink);
+  font: var(--text-small) / 1.4 var(--font-mono);
+  pointer-events: none;
+}
+
+.contrib-tooltip strong {
+  font-weight: 500;
+}
+
+.contrib-tooltip span {
+  color: var(--color-ink-2);
+}
+
